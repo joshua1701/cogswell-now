@@ -131,6 +131,11 @@ def main():
     patch('flutter/macos/Runner/Configs/AppInfo.xcconfig', 'PRODUCT_NAME = RustDesk', f'PRODUCT_NAME = {APP_NAME}')
     patch('flutter/macos/Runner/Configs/AppInfo.xcconfig', 'PRODUCT_BUNDLE_IDENTIFIER = com.carriez.flutterHbb', f'PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID}')
     patch('flutter/macos/Runner/Info.plist', '<string>com.carriez.rustdesk</string>', f'<string>{BUNDLE_ID}</string>')
+    # Das Xcode-Projekt setzt die Kennung selbst (überschreibt AppInfo.xcconfig);
+    # sonst meldet sich die App als com.carriez.rustdesk und teilt sich mit
+    # einem installierten RustDesk die Mac-Berechtigungen.
+    patch('flutter/macos/Runner.xcodeproj/project.pbxproj', 'PRODUCT_BUNDLE_IDENTIFIER = com.carriez.rustdesk;',
+          f'PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID};', anzahl=3)
     patch('flutter/macos/Runner/Info.plist', '<string>rustdesk</string>', f'<string>{APP_NAME.lower()}</string>')
 
     # macOS: Bundle heißt jetzt wie APP_NAME — Build-Skript und Workflow
