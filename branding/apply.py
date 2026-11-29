@@ -153,6 +153,10 @@ def main():
     patch(man, 'android:label="RustDesk Input"', f'android:label="{DISPLAY_NAME} Eingabe"')
     patch(man, '<data android:scheme="rustdesk" />', f'<data android:scheme="{APP_NAME.lower()}" />')
     patch('flutter/android/app/build.gradle', 'applicationId "com.carriez.flutter_hbb"', f'applicationId "{BUNDLE_ID}"')
+    # Adaptive Icon: Ink-Grund hinter der Marke (upstream weiß)
+    patch('flutter/android/app/src/main/res/values/ic_launcher_background.xml',
+          '<color name="ic_launcher_background">#ffffff</color>',
+          '<color name="ic_launcher_background">#191c1f</color>')
 
     # ── Linux: Fenstertitel ──
     patch('flutter/linux/my_application.cc', 'gtk_header_bar_set_title(header_bar, "rustdesk");', f'gtk_header_bar_set_title(header_bar, "{DISPLAY_NAME}");')

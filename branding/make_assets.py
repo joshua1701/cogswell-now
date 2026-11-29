@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Erzeugt alle Icons und Logos für Cogswell Support aus dem Cogswell-Logo.
+"""Erzeugt alle Icons und Logos für Cogswell Support.
 
-Aufruf:  python3 branding/make_assets.py [pfad/zum/logo.png] [schriftdatei]
+Aufruf:  python3 branding/make_assets.py [schriftdatei]
 Ergebnis: branding/assets/<zielpfad im Repo> — apply.py kopiert von dort.
 
-Das Logo muss ein quadratisches PNG mit transparentem Hintergrund sein.
+Die Marke wird hier geometrisch gezeichnet (Entwurf H1): das sechseckige
+Cogswell-C in Cyan auf Ink, darin ein weißer Mauszeiger. Koordinaten im
+120er-Raster, gezeichnet mit 4-facher Überabtastung.
 """
 import os
 import shutil
@@ -15,78 +17,89 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-LOGO = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, 'source', 'cogswell-mark.png')
-FONT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HIER, 'source', 'wordmark-font.ttf')
+FONT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, 'source', 'wordmark-font.ttf')
 OUT = os.path.join(HIER, 'assets')
 
 NAME = 'Cogswell Support'
-INK = (25, 28, 31, 255)          # #191c1f — cogswell.de
-TILE = (43, 100, 121, 255)       # Petrol #2B6479 — App-Icon
-PETROL = TILE
+INK = (25, 28, 31, 255)          # #191c1f — Kachelgrund
+CYAN = (0, 184, 255, 255)        # #00B8FF — Cogswell-Logo
 WEISS = (255, 255, 255, 255)
+SCHWARZ = (0, 0, 0, 255)
+
+ZEIGER = [(52, 42), (52, 79), (60.5, 71.5), (66.5, 84.5), (73, 81.5), (67, 68.5), (78.5, 68.5)]
 
 
-def ziel(pfad):
-    voll = os.path.join(OUT, pfad)
-    os.makedirs(os.path.dirname(voll), exist_ok=True)
-    return voll
+def hexagon(r, cx=60, cy=60):
+    from math import cos, sin, radians
+    return [(cx + r * cos(radians(a)), cy - r * sin(radians(a))) for a in (90, 30, -30, -90, -150, 150)]
 
 
-def mark():
-    """Logo auf den sichtbaren Bereich zuschneiden und quadratisch machen."""
-    img = Image.open(LOGO).convert('RGBA')
-    box = img.getbbox()
-    img = img.crop(box)
-    seite = max(img.size)
-    quad = Image.new('RGBA', (seite, seite), (0, 0, 0, 0))
-    quad.paste(img, ((seite - img.width) // 2, (seite - img.height) // 2))
-    return quad
+def c_maske(s):
+    """Sechseckiges C (Band 12 breit, Mittellinie r=40, rechts offen) als Maske."""
+    k = s / 120
+    m = Image.new('L', (s, s), 0)
+    d = ImageDraw.Draw(m)
+    d.polygon([(x * k, y * k) for x, y in hexagon(46)], fill=255)
+    d.polygon([(x * k, y * k) for x, y in hexagon(34)], fill=0)
+    # Öffnung: rechtwinklig abgeschnittene Arme an den rechten Ecken
+    d.polygon([(x * k, y * k) for x, y in [(83.05, 60), (194.6, -133.2), (400, -133.2), (400, 60)]], fill=0)
+    d.polygon([(x * k, y * k) for x, y in [(83.05, 60), (400, 60), (400, 253.2), (194.6, 253.2)]], fill=0)
+    return m
 
 
-def silhouette(img, farbe):
-    """Einfarbige Fassung (Tray-/Benachrichtigungs-Icons)."""
-    alpha = img.split()[3]
-    out = Image.new('RGBA', img.size, farbe)
-    out.putalpha(alpha)
-    return out
+def zeiger_maske(s):
+    k = s / 120
+    m = Image.new('L', (s, s), 0)
+    ImageDraw.Draw(m).polygon([(x * k, y * k) for x, y in ZEIGER], fill=255)
+    return m
 
 
-def mark_auf(canvas, groesse, anteil, m, farbe=None):
-    """Logo zentriert mit gegebenem Größenanteil auf transparentem Quadrat."""
-    bild = Image.new('RGBA', (groesse, groesse), (0, 0, 0, 0))
-    s = max(1, int(groesse * anteil))
-    logo = (silhouette(m, farbe) if farbe else m).resize((s, s), Image.LANCZOS)
-    bild.paste(logo, ((groesse - s) // 2, (groesse - s) // 2), logo)
-    return bild
+def marke(groesse, c_farbe=CYAN, z_farbe=WEISS, zoom=1.0):
+    """Marke ohne Grund. zoom > 1 vergrößert sie innerhalb der Fläche."""
+    s = groesse * 4
+    bild = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    for maske, farbe in ((c_maske(s), c_farbe), (zeiger_maske(s), z_farbe)):
+        bild.paste(Image.new('RGBA', (s, s), farbe), (0, 0), maske)
+    if zoom != 1.0:
+        g = int(s * zoom)
+        bild = bild.resize((g, g), Image.LANCZOS)
+        neu = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+        neu.paste(bild, ((s - g) // 2, (s - g) // 2), bild)
+        bild = neu
+    return bild.resize((groesse, groesse), Image.LANCZOS)
 
 
-def kachel(groesse, m, rand=0.0, radius=0.225, form='rund'):
-    """Heller, abgerundeter App-Icon-Grund mit Logo (macOS/Linux/Windows)."""
-    bild = Image.new('RGBA', (groesse, groesse), (0, 0, 0, 0))
-    innen = int(groesse * (1 - 2 * rand))
-    off = (groesse - innen) // 2
-    maske = Image.new('L', (innen * 4, innen * 4), 0)
+def kachel(groesse, rand=0.0, radius=0.225, form='rund'):
+    """App-Icon: Ink-Kachel mit Marke (macOS/Linux/Windows/Android)."""
+    s = groesse * 4
+    bild = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    innen = int(s * (1 - 2 * rand))
+    off = (s - innen) // 2
+    maske = Image.new('L', (innen, innen), 0)
     d = ImageDraw.Draw(maske)
     if form == 'kreis':
-        d.ellipse([0, 0, innen * 4 - 1, innen * 4 - 1], fill=255)
+        d.ellipse([0, 0, innen - 1, innen - 1], fill=255)
     else:
-        d.rounded_rectangle([0, 0, innen * 4 - 1, innen * 4 - 1], radius=int(innen * 4 * radius), fill=255)
-    maske = maske.resize((innen, innen), Image.LANCZOS)
-    grund = Image.new('RGBA', (innen, innen), TILE)
-    grund.putalpha(maske)
-    bild.paste(grund, (off, off), grund)
-    logo = mark_auf(None, innen, 0.70, m, farbe=WEISS)   # weiße Marke auf Petrol
-    bild.paste(logo, (off, off), logo)
-    return bild
+        d.rounded_rectangle([0, 0, innen - 1, innen - 1], radius=int(innen * radius), fill=255)
+    grund = Image.new('RGBA', (innen, innen), INK)
+    bild.paste(grund, (off, off), maske)
+    # Im Kreis etwas kleiner, damit die Ecken des C nicht anstoßen
+    m = marke(innen, zoom=0.9 if form == 'kreis' else 1.0)
+    bild.paste(m, (off, off), m)
+    return bild.resize((groesse, groesse), Image.LANCZOS)
 
 
-def wortmarke(m, text_farbe, hoehe=120, breite=600):
-    """Logo + Schriftzug für den Kopf der App (max. 300 × 60 @2x)."""
+def silhouette(groesse, farbe, zoom=1.0):
+    return marke(groesse, farbe, farbe, zoom)
+
+
+def wortmarke(text_farbe, hoehe=120, breite=600):
+    """Icon + Schriftzug für den Kopf der App (max. 300 × 60 @2x)."""
     bild = Image.new('RGBA', (breite, hoehe), (0, 0, 0, 0))
     s = int(hoehe * 0.82)
-    logo = m.resize((s, s), Image.LANCZOS)
-    bild.paste(logo, (0, (hoehe - s) // 2), logo)
-    schrift = ImageFont.truetype(FONT, int(hoehe * 0.40))
+    icon = kachel(s)
+    bild.paste(icon, (0, (hoehe - s) // 2), icon)
+    schrift = ImageFont.truetype(FONT, int(hoehe * 0.36))
     d = ImageDraw.Draw(bild)
     x = s + int(hoehe * 0.18)
     _, oben, _, unten = d.textbbox((0, 0), NAME, font=schrift)
@@ -96,26 +109,31 @@ def wortmarke(m, text_farbe, hoehe=120, breite=600):
     return bild.crop((0, 0, min(breite, rechts + 4), hoehe))
 
 
+def ziel(pfad):
+    voll = os.path.join(OUT, pfad)
+    os.makedirs(os.path.dirname(voll), exist_ok=True)
+    return voll
+
+
 def main():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
-    m = silhouette(mark(), PETROL)   # Quelle ist weiß; frei stehend in Petrol
 
     # ── Allgemeine App-Icons (res/) ──
-    kachel(1024, m).save(ziel('res/icon.png'))
-    # macOS: Kachel mit dem von Apple vorgesehenen Rand (ca. 10 %)
-    mac = kachel(1024, m, rand=0.098, radius=0.2237)
+    kachel(1024).save(ziel('res/icon.png'))
+    mac = kachel(1024, rand=0.098, radius=0.2237)     # Apple-Rand ca. 10 %
     mac.save(ziel('res/mac-icon.png'))
     for g, n in [(32, '32x32'), (64, '64x64'), (128, '128x128'), (256, '128x128@2x')]:
-        kachel(g, m).save(ziel(f'res/{n}.png'))
-    ico = kachel(256, m)
-    ico.save(ziel('res/icon.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    ico.save(ziel('flutter/windows/runner/resources/app_icon.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+        kachel(g).save(ziel(f'res/{n}.png'))
+    groessen = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+    ico = kachel(256)
+    ico.save(ziel('res/icon.ico'), sizes=groessen)
+    ico.save(ziel('flutter/windows/runner/resources/app_icon.ico'), sizes=groessen)
 
     # ── Tray / Menüleiste ──
-    mark_auf(None, 64, 0.9, m).save(ziel('res/tray-icon.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64)])
-    mark_auf(None, 48, 0.9, m, farbe=(0, 0, 0, 255)).save(ziel('res/mac-tray-light-x2.png'))
-    mark_auf(None, 48, 0.9, m, farbe=(255, 255, 255, 255)).save(ziel('res/mac-tray-dark-x2.png'))
+    kachel(64, radius=0.2).save(ziel('res/tray-icon.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64)])
+    silhouette(48, SCHWARZ, zoom=1.15).save(ziel('res/mac-tray-light-x2.png'))
+    silhouette(48, WEISS, zoom=1.15).save(ziel('res/mac-tray-dark-x2.png'))
 
     # ── macOS .icns ──
     with tempfile.TemporaryDirectory() as tmp:
@@ -127,21 +145,22 @@ def main():
         subprocess.run(['iconutil', '-c', 'icns', iconset, '-o', ziel('flutter/macos/Runner/AppIcon.icns')], check=True)
 
     # ── Flutter-Assets: Icon + Logo im Kopf der App ──
-    mark_auf(None, 512, 1.0, m).save(ziel('flutter/assets/icon.png'))
-    wortmarke(m, INK).save(ziel('flutter/assets/logo_light.png'))
-    wortmarke(silhouette(m, WEISS), WEISS).save(ziel('flutter/assets/logo_dark.png'))
-    wortmarke(m, INK).save(ziel('flutter/assets/logo.png'))
+    kachel(512).save(ziel('flutter/assets/icon.png'))
+    wortmarke(INK).save(ziel('flutter/assets/logo_light.png'))
+    wortmarke(INK).save(ziel('flutter/assets/logo.png'))
+    wortmarke(WEISS).save(ziel('flutter/assets/logo_dark.png'))
 
     # ── Android ──
     dichten = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
     for d, f in dichten.items():
         basis = f'flutter/android/app/src/main/res/mipmap-{d}'
-        kachel(int(48 * f), m, radius=0.2).save(ziel(f'{basis}/ic_launcher.png'))
-        kachel(int(48 * f), m, form='kreis').save(ziel(f'{basis}/ic_launcher_round.png'))
-        # Adaptive Icon: 108 dp, sichtbare Zone 66 dp → Logo ca. 46 %
-        mark_auf(None, int(108 * f), 0.50, m, farbe=WEISS).save(ziel(f'{basis}/ic_launcher_foreground.png'))
+        kachel(int(48 * f), radius=0.2).save(ziel(f'{basis}/ic_launcher.png'))
+        kachel(int(48 * f), form='kreis').save(ziel(f'{basis}/ic_launcher_round.png'))
+        # Adaptive Icon: 108 dp, sichtbare Zone 66 dp → Marke ca. 58 % der Fläche;
+        # Grund kommt aus ic_launcher_background (Ink, per apply.py)
+        marke(int(108 * f), zoom=0.75).save(ziel(f'{basis}/ic_launcher_foreground.png'))
         # Benachrichtigungs-Icon: weiße Silhouette
-        mark_auf(None, int(24 * f), 0.92, m, farbe=(255, 255, 255, 255)).save(ziel(f'{basis}/ic_stat_logo.png'))
+        silhouette(int(24 * f), WEISS, zoom=1.1).save(ziel(f'{basis}/ic_stat_logo.png'))
 
     print('Assets erzeugt in', OUT)
 
