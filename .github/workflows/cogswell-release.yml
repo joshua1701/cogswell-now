@@ -1,0 +1,21 @@
+# Cogswell Support — Release-Build aller Plattformen.
+# Manuell starten (Actions → „Cogswell Support Release" → Run workflow).
+# Ergebnis: GitHub-Release mit dem Tag aus „upload-tag" in diesem Repo.
+name: Cogswell Support Release
+
+on:
+  workflow_dispatch:
+
+# Standard-Token im Fork ist nur lesend → ohne das hier scheitert jeder
+# „Publish"-Schritt mit HTTP 403 (Release anlegen, Dateien hochladen).
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: "cogswell-support-1.5.3"
