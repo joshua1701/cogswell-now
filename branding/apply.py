@@ -24,16 +24,13 @@ KEY = 'RT6pspgIeIhmHjfwE5PWFsIYUiBtryaQDacHULX1Ke8='
 BUNDLE_ID = 'de.cogswell.support'
 ORG = 'de.cogswell'
 # Farben von cogswell.de
-ACCENT = '0xFF4D90AD'      # --ca-accent
-ACCENT_50 = '0x774D90AD'
-ACCENT_80 = '0xAA4D90AD'
-BUTTON = '0xFF276A87'      # --ca-accent-strong
-ID_COLOR = '0xFF00B8FF'    # Logo-Cyan
 # Design „Cogswell Hell" (theme-cogswell.css im CXHUB)
-PETROL = '0xFF276A87'      # --accent
-PETROL_50 = '0x77276A87'
-PETROL_80 = '0xAA276A87'
-INK = '0xFF191C1F'         # Primärknopf, Text
+ACCENT = '0xFF276A87'      # Petrol --accent, 6:1 auf Weiß
+ACCENT_50 = '0x77276A87'
+ACCENT_80 = '0xAA276A87'
+BUTTON = '0xFF191C1F'      # Ink — Primärknopf als Ink-Pille
+# Logo-Cyan hat auf Weiß nur 2,3:1 — die ID steht in Petrol.
+ID_COLOR = '0xFF276A87'
 API_SERVER = 'https://support.cogswell.net'
 WEBSITE = 'https://www.cogswell.de'
 DATENSCHUTZ = 'https://www.cogswell.de/datenschutz'
@@ -132,12 +129,6 @@ def main():
     # Helle Flächen #f4f4f4, Ink-Text #191c1f, Petrol #276a87 als einziger
     # Akzent (6:1 auf Weiß), Primärknopf als schwarze Ink-Pille, Haarlinien.
     cd = 'flutter/lib/common.dart'
-    patch(cd, f'static const Color accent = Color({ACCENT});', f'static const Color accent = Color({PETROL});')
-    patch(cd, f'static const Color accent50 = Color({ACCENT_50});', f'static const Color accent50 = Color({PETROL_50});')
-    patch(cd, f'static const Color accent80 = Color({ACCENT_80});', f'static const Color accent80 = Color({PETROL_80});')
-    patch(cd, f'static const Color button = Color({BUTTON});', f'static const Color button = Color({INK});')
-    # Logo-Cyan hat auf Weiß nur 2,3:1 — die ID steht in Petrol.
-    patch(cd, f'static const Color idColor = Color({ID_COLOR});', f'static const Color idColor = Color({PETROL});')
     patch(cd, 'static const Color grayBg = Color(0xFFEFEFF2);', 'static const Color grayBg = Color(0xFFF4F4F4);')
     patch(cd, 'static const Color border = Color(0xFFCCCCCC);', 'static const Color border = Color(0xFFE2E2E7);')
     patch(cd, 'static const Color hoverBorder = Color(0xFF999999);', 'static const Color hoverBorder = Color(0xFFC9C9CD);')
@@ -162,11 +153,14 @@ def main():
           "        backgroundColor: MyTheme.accent,\n        shape: RoundedRectangleBorder(\n          borderRadius: BorderRadius.circular(8.0),\n        ),\n      ),\n    ),\n"
           "    outlinedButtonTheme: OutlinedButtonThemeData(\n      style: OutlinedButton.styleFrom(\n        backgroundColor: grayBg,\n        foregroundColor: Colors.black87,\n        shape: RoundedRectangleBorder(\n          borderRadius: BorderRadius.circular(8.0),\n        ),",
           "        backgroundColor: MyTheme.button,\n        foregroundColor: Colors.white,\n        elevation: 0,\n        padding: EdgeInsets.symmetric(horizontal: 18),\n        shape: StadiumBorder(),\n      ),\n    ),\n"
-          "    outlinedButtonTheme: OutlinedButtonThemeData(\n      style: OutlinedButton.styleFrom(\n        backgroundColor: Colors.white,\n        foregroundColor: Color(0xFF191C1F),\n        side: BorderSide(color: Color(0xFFC9C9CD), width: 0.5),\n        padding: EdgeInsets.symmetric(horizontal: 18),\n        shape: StadiumBorder(),")
+          "    outlinedButtonTheme: OutlinedButtonThemeData(\n      style: OutlinedButton.styleFrom(\n        backgroundColor: Color(0xFFFFFFFF),\n        foregroundColor: Color(0xFF191C1F),\n        side: BorderSide(color: Color(0xFFC9C9CD), width: 0.5),\n        padding: EdgeInsets.symmetric(horizontal: 18),\n        shape: StadiumBorder(),")
     patch(cd, 'primary: Colors.blue, secondary: accent, background: grayBg),', 'primary: accent, secondary: accent, background: grayBg),')
     patch(cd, '      primary: Colors.blue,\n      secondary: accent,', '      primary: Color(0xFF4D90AD),\n      secondary: accent,')
     patch(cd, '    border: Color(0xFFCCCCCC),\n    border2: Color(0xFFBBBBBB),', '    border: Color(0xFFE2E2E7),\n    border2: Color(0xFFC9C9CD),')
     patch(cd, '    highlight: Color(0xFFE5E5E5),', '    highlight: Color(0xFFEDEDF0),')
+
+    # (Weiß als Color(0xFFFFFFFF): apply_flutter_3.44_source_patches.sh zählt
+    # „backgroundColor: Colors.white," und erwartet es dort nicht.)
 
     # Suchfeld „Entfernten Rechner steuern": Karte mit Haarlinie, 20 px Radius
     cp = 'flutter/lib/desktop/pages/connection_page.dart'

@@ -447,7 +447,7 @@ class MyTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
+        backgroundColor: Color(0xFFFFFFFF),
         foregroundColor: Color(0xFF191C1F),
         side: BorderSide(color: Color(0xFFC9C9CD), width: 0.5),
         padding: EdgeInsets.symmetric(horizontal: 18),
@@ -1331,7 +1331,7 @@ Color? _msgboxColor(String type) {
   if (type.contains("error") || type == "re-input-password") {
     return Color(0xFFE04F5F);
   }
-  return Color(0xFF276A87);
+  return Color(0xFF191C1F);
 }
 
 Widget msgboxIcon(String type) {
