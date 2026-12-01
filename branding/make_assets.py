@@ -109,6 +109,27 @@ def wortmarke(text_farbe, hoehe=120, breite=600):
     return bild.crop((0, 0, min(breite, rechts + 4), hoehe))
 
 
+def dmg_hintergrund():
+    """Installationsfenster macOS (800 × 400): heller Grund, Hinweis, Pfeil."""
+    b, h, f = 800, 400, 2
+    bild = Image.new('RGBA', (b * f, h * f), (244, 244, 244, 255))
+    d = ImageDraw.Draw(bild)
+    # Pfeil von der App (x 200) zum Programme-Ordner (x 600), Höhe der Icons
+    y = 190 * f
+    d.line([(290 * f, y), (505 * f, y)], fill=(201, 201, 205, 255), width=3 * f)
+    d.polygon([(518 * f, y), (500 * f, y - 10 * f), (500 * f, y + 10 * f)], fill=(201, 201, 205, 255))
+    titel = ImageFont.truetype(FONT, 22 * f)
+    klein = ImageFont.truetype(FONT, 14 * f)
+    for text, schrift, farbe, yy in (('Cogswell Support installieren', titel, INK, 44),
+                                      ('Ziehe das Symbol in den Ordner „Programme“.', klein, (80, 90, 99, 255), 78)):
+        w = d.textbbox((0, 0), text, font=schrift)[2]
+        d.text(((b * f - w) // 2, yy * f), text, font=schrift, fill=farbe)
+    fuss = 'Cogswell IT · Fernwartung'
+    w = d.textbbox((0, 0), fuss, font=klein)[2]
+    d.text(((b * f - w) // 2, 352 * f), fuss, font=klein, fill=(121, 130, 138, 255))
+    return bild.resize((b, h), Image.LANCZOS)
+
+
 def ziel(pfad):
     voll = os.path.join(OUT, pfad)
     os.makedirs(os.path.dirname(voll), exist_ok=True)
@@ -161,6 +182,9 @@ def main():
         marke(int(108 * f), zoom=0.75).save(ziel(f'{basis}/ic_launcher_foreground.png'))
         # Benachrichtigungs-Icon: weiße Silhouette
         silhouette(int(24 * f), WEISS, zoom=1.1).save(ziel(f'{basis}/ic_stat_logo.png'))
+
+    # ── macOS-Installationsfenster ──
+    dmg_hintergrund().save(ziel('res/dmg-hintergrund.png'))
 
     print('Assets erzeugt in', OUT)
 

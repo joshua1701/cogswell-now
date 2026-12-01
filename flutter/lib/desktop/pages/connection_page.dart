@@ -380,8 +380,8 @@ class _ConnectionPageState extends State<ConnectionPage>
       width: 320 + 20 * 2,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
       decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          border: Border.all(color: MyTheme.border, width: 0.5)),
       child: Ink(
         child: Column(
           children: [
@@ -566,7 +566,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                   width: 28.0,
                   decoration: BoxDecoration(
                     border: Border.all(color: Theme.of(context).dividerColor),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Center(
                     child: StatefulBuilder(

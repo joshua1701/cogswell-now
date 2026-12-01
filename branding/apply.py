@@ -29,6 +29,11 @@ ACCENT_50 = '0x774D90AD'
 ACCENT_80 = '0xAA4D90AD'
 BUTTON = '0xFF276A87'      # --ca-accent-strong
 ID_COLOR = '0xFF00B8FF'    # Logo-Cyan
+# Design „Cogswell Hell" (theme-cogswell.css im CXHUB)
+PETROL = '0xFF276A87'      # --accent
+PETROL_50 = '0x77276A87'
+PETROL_80 = '0xAA276A87'
+INK = '0xFF191C1F'         # Primärknopf, Text
 API_SERVER = 'https://support.cogswell.net'
 WEBSITE = 'https://www.cogswell.de'
 DATENSCHUTZ = 'https://www.cogswell.de/datenschutz'
@@ -90,6 +95,8 @@ def assets():
 def main():
     assets()
 
+    wf = '.github/workflows/flutter-build.yml'
+
     # ── Kern: Name, Organisation, fest eingebauter Server + Key ──
     cfg = 'libs/hbb_common/src/config.rs'
     patch(cfg, 'pub static ref APP_NAME: RwLock<String> = RwLock::new("RustDesk".to_owned());',
@@ -120,6 +127,60 @@ def main():
     patch('flutter/lib/common.dart', 'static const Color idColor = Color(0xFF00B6F0);', f'static const Color idColor = Color({ID_COLOR});')
     patch('flutter/lib/common.dart', 'static const Color button = Color(0xFF2C8CFF);', f'static const Color button = Color({BUTTON});')
     patch('flutter/lib/common.dart', '  return Color(0xFF2C8CFF);', f'  return Color({BUTTON});')
+
+    # ── Design „Cogswell Hell" (wie CXHUB/cogswell.de) ──
+    # Helle Flächen #f4f4f4, Ink-Text #191c1f, Petrol #276a87 als einziger
+    # Akzent (6:1 auf Weiß), Primärknopf als schwarze Ink-Pille, Haarlinien.
+    cd = 'flutter/lib/common.dart'
+    patch(cd, f'static const Color accent = Color({ACCENT});', f'static const Color accent = Color({PETROL});')
+    patch(cd, f'static const Color accent50 = Color({ACCENT_50});', f'static const Color accent50 = Color({PETROL_50});')
+    patch(cd, f'static const Color accent80 = Color({ACCENT_80});', f'static const Color accent80 = Color({PETROL_80});')
+    patch(cd, f'static const Color button = Color({BUTTON});', f'static const Color button = Color({INK});')
+    # Logo-Cyan hat auf Weiß nur 2,3:1 — die ID steht in Petrol.
+    patch(cd, f'static const Color idColor = Color({ID_COLOR});', f'static const Color idColor = Color({PETROL});')
+    patch(cd, 'static const Color grayBg = Color(0xFFEFEFF2);', 'static const Color grayBg = Color(0xFFF4F4F4);')
+    patch(cd, 'static const Color border = Color(0xFFCCCCCC);', 'static const Color border = Color(0xFFE2E2E7);')
+    patch(cd, 'static const Color hoverBorder = Color(0xFF999999);', 'static const Color hoverBorder = Color(0xFFC9C9CD);')
+    patch(cd, 'hoverColor: Color.fromARGB(255, 224, 224, 224),', 'hoverColor: Color(0xFFEDEDF0),')
+    # Dialoge: 28 px wie Modals im CXHUB, Haarlinie statt grauer 1-px-Kante
+    patch(cd,
+          '        borderRadius: BorderRadius.circular(18.0),\n        side: BorderSide(\n          width: 1,\n          color: grayBg,',
+          '        borderRadius: BorderRadius.circular(28.0),\n        side: BorderSide(\n          width: 0.5,\n          color: Color(0xFFE2E2E7),')
+    patch(cd,
+          '            fillColor: grayBg,\n            filled: true,\n            isDense: true,\n            border: OutlineInputBorder(\n              borderRadius: BorderRadius.circular(8),\n            ),',
+          '            fillColor: grayBg,\n            filled: true,\n            isDense: true,\n            border: OutlineInputBorder(\n              borderRadius: BorderRadius.circular(10),\n              borderSide: BorderSide(color: Color(0xFFE2E2E7), width: 0.5),\n            ),\n            enabledBorder: OutlineInputBorder(\n              borderRadius: BorderRadius.circular(10),\n              borderSide: BorderSide(color: Color(0xFFE2E2E7), width: 0.5),\n            ),\n            focusedBorder: OutlineInputBorder(\n              borderRadius: BorderRadius.circular(10),\n              borderSide: BorderSide(color: accent, width: 1.5),\n            ),')
+    patch(cd,
+          "        titleLarge: TextStyle(fontSize: 19, color: Colors.black87),\n"
+          "        titleSmall: TextStyle(fontSize: 14, color: Colors.black87),\n"
+          "        bodySmall: TextStyle(fontSize: 12, color: Colors.black87, height: 1.25),\n"
+          "        bodyMedium:\n            TextStyle(fontSize: 14, color: Colors.black87, height: 1.25),",
+          "        titleLarge: TextStyle(fontSize: 19, color: Color(0xFF191C1F), fontWeight: FontWeight.w600),\n"
+          "        titleSmall: TextStyle(fontSize: 14, color: Color(0xFF191C1F)),\n"
+          "        bodySmall: TextStyle(fontSize: 12, color: Color(0xFF505A63), height: 1.25),\n"
+          "        bodyMedium:\n            TextStyle(fontSize: 14, color: Color(0xFF191C1F), height: 1.25),")
+    patch(cd,
+          "        backgroundColor: MyTheme.accent,\n        shape: RoundedRectangleBorder(\n          borderRadius: BorderRadius.circular(8.0),\n        ),\n      ),\n    ),\n"
+          "    outlinedButtonTheme: OutlinedButtonThemeData(\n      style: OutlinedButton.styleFrom(\n        backgroundColor: grayBg,\n        foregroundColor: Colors.black87,\n        shape: RoundedRectangleBorder(\n          borderRadius: BorderRadius.circular(8.0),\n        ),",
+          "        backgroundColor: MyTheme.button,\n        foregroundColor: Colors.white,\n        elevation: 0,\n        padding: EdgeInsets.symmetric(horizontal: 18),\n        shape: StadiumBorder(),\n      ),\n    ),\n"
+          "    outlinedButtonTheme: OutlinedButtonThemeData(\n      style: OutlinedButton.styleFrom(\n        backgroundColor: Colors.white,\n        foregroundColor: Color(0xFF191C1F),\n        side: BorderSide(color: Color(0xFFC9C9CD), width: 0.5),\n        padding: EdgeInsets.symmetric(horizontal: 18),\n        shape: StadiumBorder(),")
+    patch(cd, 'primary: Colors.blue, secondary: accent, background: grayBg),', 'primary: accent, secondary: accent, background: grayBg),')
+    patch(cd, '      primary: Colors.blue,\n      secondary: accent,', '      primary: Color(0xFF4D90AD),\n      secondary: accent,')
+    patch(cd, '    border: Color(0xFFCCCCCC),\n    border2: Color(0xFFBBBBBB),', '    border: Color(0xFFE2E2E7),\n    border2: Color(0xFFC9C9CD),')
+    patch(cd, '    highlight: Color(0xFFE5E5E5),', '    highlight: Color(0xFFEDEDF0),')
+
+    # Suchfeld „Entfernten Rechner steuern": Karte mit Haarlinie, 20 px Radius
+    cp = 'flutter/lib/desktop/pages/connection_page.dart'
+    patch(cp,
+          "          borderRadius: const BorderRadius.all(Radius.circular(13)),\n          border: Border.all(color: Theme.of(context).colorScheme.background)),",
+          "          borderRadius: const BorderRadius.all(Radius.circular(20)),\n          border: Border.all(color: MyTheme.border, width: 0.5)),")
+    patch(cp,
+          "                    border: Border.all(color: Theme.of(context).dividerColor),\n                    borderRadius: BorderRadius.circular(8),",
+          "                    border: Border.all(color: Theme.of(context).dividerColor),\n                    borderRadius: BorderRadius.circular(14),")
+
+    # ── macOS-Installationsfenster: Name + Cogswell-Hintergrund ──
+    patch(wf, 'create-dmg --icon "CogswellSupport.app" 200 190',
+          f'create-dmg --volname "{DISPLAY_NAME}" --background ./res/dmg-hintergrund.png --icon-size 112 --icon "CogswellSupport.app" 200 190',
+          anzahl=None)
 
     # ── Windows ──
     rc = 'flutter/windows/runner/Runner.rc'
